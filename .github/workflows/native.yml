@@ -1,0 +1,48 @@
+name: TRADIX native Windows checks
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/native-window]
+    paths-ignore: ['.github/workflows/native.yml','**.md']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm install --no-save --package-lock=false --ignore-scripts --prefix .native-tools playwright-core@1.56.1
+      - run: node tests/native-probe.cjs
+      - name: Native window from source
+        if: always()
+        shell: pwsh
+        run: |
+          $env:NODE_PATH="$PWD\.native-tools\node_modules"
+          node tests/stamp.cjs
+          node tests/native-ui.cjs
+      - name: Build NSIS
+        if: always()
+        run: npm run build
+      - name: Test installed EXE in disposable runner
+        if: always()
+        shell: pwsh
+        run: |
+          $env:NODE_PATH="$PWD\.native-tools\node_modules"
+          $p=Start-Process -FilePath 'dist\TRADIX Setup.exe' -ArgumentList '/S' -Wait -PassThru
+          if($p.ExitCode){throw "Setup exit $($p.ExitCode)"}
+          $exe=Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter TRADIX.exe | Select-Object -First 1
+          if(!$exe){throw 'Installed EXE missing'}
+          node tests/native-ui.cjs $exe.FullName
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-results
+          path: |
+            native-result.json
+            native-artifacts/
+
