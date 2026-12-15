@@ -1,0 +1,8 @@
+* text=auto
+*.bundle binary
+*.ico binary
+*.png binary
+*.webp binary
+*.js text eol=lf
+*.cjs text eol=lf
+*.cmd text eol=crlf
