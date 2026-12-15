@@ -3,7 +3,6 @@ on:
   workflow_dispatch:
   push:
     branches: [fix/native-window]
-    paths-ignore: ['.github/workflows/native.yml','**.md']
 permissions:
   contents: read
 jobs:
@@ -12,6 +11,18 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/fix/native-window
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify Git history
+        shell: pwsh
+        run: |
+          git bundle verify history/TRADIX.bundle
+          if ($LASTEXITCODE) { exit 1 }
+          git clone -b fix/native-window history/TRADIX.bundle "$env:RUNNER_TEMP/original"
+          if ($LASTEXITCODE) { exit 1 }
+          git -C "$env:RUNNER_TEMP/original" log -1 --oneline
       - uses: actions/setup-node@v4
         with:
           node-version: 22
