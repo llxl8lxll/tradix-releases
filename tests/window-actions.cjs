@@ -10,7 +10,23 @@ module.exports=async function exercise(page,dest){
  const assert=require('node:assert/strict');
  await page.setViewportSize({width:1366,height:768});
  const click=text=>page.locator('.deskViews').getByText(text,{exact:true}).first().click();
- await page.waitForSelector('.plot[data-range]');
+ async function chooseVenue(names){
+  const source=page.locator('.deskViews [data-field=source]');
+  for(const name of names){
+   if(await source.inputValue()!==name)await source.selectOption(name);
+   try{
+    await page.locator('.deskViews .plot[data-range]').waitFor({timeout:12500});
+    assert.equal(await source.inputValue(),name);
+    console.log('Live history',name);return name
+   }catch(e){
+    console.warn('No live history',name,(await page.locator('.deskViews').innerText()).slice(-340))
+   }
+  }
+  throw Error('No usable live history from '+names.join(', '))
+ }
+ const firstVenue=await chooseVenue(['Binance','Coinbase','Bitstamp']);
+ const pair=firstVenue==='Binance'?'ETH/USDT':'ETH/USD';
+
  const box=await plot.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
  await page.mouse.move(x,y);await page.waitForFunction(()=>document.querySelector('.ohlc').textContent.includes(' V '));
  const range=()=>plot.getAttribute('data-range');
@@ -23,11 +39,11 @@ module.exports=async function exercise(page,dest){
  await click('Ранее');await page.getByText(/История с /).first().waitFor();console.log('HISTORY');
  await click('К рынку');
  await page.locator('.deskViews summary').first().click();
- await page.getByPlaceholder('Поиск пары').fill('ETHUSDT');
+ await page.getByPlaceholder('Поиск пары').fill(pair.replace('/',''));
  const pairs=page.locator('.deskViews details select');
  await page.waitForTimeout(3000);
  console.log('picker',await page.evaluate(()=>[document.querySelector('.deskViews summary')?.textContent,document.querySelector('.deskViews details select')?.value,document.querySelector('.deskViews details input')?.value]));
- await pairs.selectOption('ETH/USDT',{timeout:25000});
+ await pairs.selectOption(pair,{timeout:25000});
  await click('Выбрать');await page.waitForSelector('.plot[data-range]');
  await page.locator('.deskViews [data-field=minutes]').fill('5');await page.keyboard.press('Enter');await page.keyboard.press('Tab');
  await page.waitForSelector('.plot[data-range]');
@@ -40,7 +56,7 @@ module.exports=async function exercise(page,dest){
  console.log('FULLSCREEN',await page.locator(':fullscreen').first().boundingBox());
  if(dest){await page.screenshot({path:require('path').join(dest,'fullscreen.png')});await page.keyboard.press('Escape')}else await click('⛶');
  await page.waitForFunction(()=>!document.fullscreenElement);
- await page.locator('.deskViews [data-field=source]').selectOption('Bybit');
+ await chooseVenue(['Bybit','Kraken','Bitstamp','Coinbase'].filter(name=>name!==firstVenue));
  await page.waitForSelector('.plot[data-range]');
  console.log('SWITCH',await page.locator('.deskViews pre').first().innerText());
  const fold=page.locator('.railHead button');await fold.click();assert.equal(await rail.isVisible(),false);await fold.click();
@@ -58,3 +74,4 @@ module.exports=async function exercise(page,dest){
  await page.locator('.mx .plot:visible').first().waitFor();
  await page.locator('.mx .plot:visible').first().scrollIntoViewIfNeeded();console.log('WORKSPACE',await page.locator('.mx .plot:visible').first().boundingBox());
 }
+
