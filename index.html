@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TRADIX — Personal Trading Intelligence</title>
+<link rel="stylesheet" href="styles.css">
+<script src="build-info.js"></script>
+<script src="platform.js"></script>
+<script src="chart.umd.js"></script>
+<link rel="stylesheet" href="shell.css">
+<link rel="stylesheet" href="terminal.css">
+</head>
+<body data-theme="darkpro">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-row-top">
+      <div class="brand-wrap">
+        <div class="brand" id="brandSwitcherBtn" title="Переключить режим: TJ / PJ / TJ+">
+          <div class="brand-logo" id="brandLogoIcon" aria-label="TRADIX">
+            <img src="assets/tradix-icon.png" alt="TRADIX" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+          </div>
+          <div>
+            <div class="brand-title"><span id="brandAppName" class="brand-app-name">TRADIX</span><span class="brand-edition">PERSONAL TRADING INTELLIGENCE</span> <span class="badge badge-cyan" id="brandModeBadge" style="font-size:10.5px;padding:2px 7px;font-weight:800;">План</span></div>
+            <div class="brand-sub" id="headerSubInfo"></div>
+          </div>
+        </div>
+        <div class="mode-menu" id="modeSwitcherMenu">
+          <button class="mode-opt" data-jm="tj">
+            <img class="mode-opt-thumb" src="assets/mode-1.webp" alt="Обычный дневник">
+            <div><div style="font-size:13px;font-weight:700;">TJ — Обычный журнал</div><div class="text-muted" style="font-size:11px;">Свободная торговля с нуля, без плана</div></div>
+          </button>
+          <button class="mode-opt" data-jm="pj">
+            <img class="mode-opt-thumb" src="assets/mode-2.webp" alt="Дневник по плану">
+            <div><div style="font-size:13px;font-weight:700;">PJ — Плановый журнал</div><div class="text-muted" style="font-size:11px;">По модели: План, Живой план, Трекер</div></div>
+          </button>
+          <button class="mode-opt" data-jm="tjplus">
+            <img class="mode-opt-thumb" src="assets/mode-3.webp" alt="Биржевой терминал">
+            <div><div style="font-size:13px;font-weight:700;">TJ+ — Биржи и Сайты</div><div class="text-muted" style="font-size:11px;">Форекс, Фьючерсы, Крипто, Встроенный браузер</div></div>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="shellBalance" title="Баланс и операции"></button>
+        <button type="button" id="shellEdit" title="Настроить интерфейс (Alt + I)"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M9 11h12"/></svg>Интерфейс</button>
+        <button class="btn btn-xs" id="tdDiag">Диагностика · 5.1</button>
+        <button class="workspace-launcher" id="btnOpenWorkspace" title="Открыть Workspace" aria-label="Открыть Workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="7" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="12" width="8" height="9" rx="1.5"/></svg><span>Workspace</span></button>
+        <button class="dev-gear-btn" id="btnOpenSupport" title="Баланс и Поддержка (П / В)"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l7 4v6c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-4z"/></svg></button>
+        <button class="profile-pill" id="btnOpenProfile" title="Профиль трейдера">
+          <div class="profile-avatar" id="headerAvatar">ТР</div>
+          <div class="profile-meta">
+            <span class="profile-nick" id="headerNick">Трейдер</span>
+            <span class="profile-bal" id="headerBal">$100.00</span>
+          </div>
+        </button>
+        <button class="dev-gear-btn" id="btnOpenDevGear" title="Конструктор модулей (Alt+D)"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        <input type="file" id="fileInputXlsx" accept=".xlsx" class="hidden">
+        <input type="file" id="fileInputJson" accept=".json" class="hidden">
+        <input type="file" id="fileInputAvatar" accept="image/*" class="hidden">
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="navTabs"></nav>
+  </div>
+</header>
+
+<main class="container">
+  <section id="tab-dashboard" class="tab-view"></section>
+  <section id="tab-workspace" class="tab-view hidden"></section>
+  <section id="tab-journal" class="tab-view hidden"></section>
+  <section id="tab-plan" class="tab-view hidden"></section>
+  <section id="tab-liveplan" class="tab-view hidden"></section>
+  <section id="tab-tracker" class="tab-view hidden"></section>
+  <section id="tab-calc" class="tab-view hidden"></section>
+  <section id="tab-stats" class="tab-view hidden"></section>
+  <section id="tab-charts" class="tab-view hidden"></section>
+  <section id="tab-analysis" class="tab-view hidden"></section>
+  <section id="tab-ai" class="tab-view hidden"></section>
+  <section id="tab-diary" class="tab-view hidden"></section>
+  <section id="tab-settings" class="tab-view hidden"></section>
+  <section id="tab-dev" class="tab-view hidden"></section>
+</main>
+
+<!-- DEAL MODAL -->
+<div class="modal-backdrop" id="dealModal">
+  <div class="modal-box">
+    <div class="flex-between mb-3">
+      <h3 id="modalTitle" style="font-size:16px;font-weight:700;">Новая запись</h3>
+      <button class="btn btn-xs" id="btnCloseModal">Закрыть</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- BACKUP / EXCEL MODAL -->
+<div class="modal-backdrop" id="jsonModal">
+  <div class="modal-box">
+    <div class="flex-between mb-3">
+      <h3 style="font-size:16px;font-weight:700;">База данных и Резервные копии</h3>
+      <button class="btn btn-xs" id="btnCloseJsonModal">Закрыть</button>
+    </div>
+    <p class="text-muted" id="dbPathDisplay" style="font-size:12px;margin-bottom:14px;">База данных автоматически сохраняется на компьютер.</p>
+    <div class="grid-2">
+      <button class="btn btn-primary" id="btnDownloadJson"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Скачать JSON бэкап</button>
+      <button class="btn" id="btnUploadJson"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> Загрузить JSON бэкап</button>
+    </div>
+    <div class="grid-2 mt-4" style="border-top:1px solid var(--border-subtle);padding-top:12px;">
+      <button class="btn btn-green btn-sm" id="btnLoadDemoData">Загрузить демо-сделки</button>
+      <button class="btn btn-red btn-sm" id="btnResetAllData"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Сбросить модель</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE MODAL -->
+<div class="modal-backdrop" id="profileModal">
+  <div class="modal-box">
+    <div class="flex-between mb-3">
+      <h3 style="font-size:16px;font-weight:700;">Профиль трейдера</h3>
+      <button class="btn btn-xs" id="btnCloseProfileModal">Закрыть</button>
+    </div>
+    <div class="flex-row mb-4" style="gap:14px;align-items:center;">
+      <div class="profile-avatar-lg" id="modalAvatarPreview">ТР</div>
+      <div style="flex:1;">
+        <div class="flex-row mb-2" style="gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" id="btnUploadAvatar"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg> Загрузить фото</button>
+          <button class="btn btn-xs btn-red" id="btnRemoveAvatar">Удалить</button>
+        </div>
+        <div class="text-muted" style="font-size:11.5px;">Фото сохраняется в локальной базе данных приложения.</div>
+      </div>
+    </div>
+    <div class="grid-2 mb-3">
+      <div class="field-group">
+        <label class="field-label">Никнейм</label>
+        <input type="text" class="input" id="profModalNick" placeholder="Ваш ник">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Начальный баланс</label>
+        <input type="number" step="0.01" min="0" class="input input-cyan" id="profModalBal" style="font-weight:800;color:#34d399;" value="100">
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="field-label">Статус и лимит сделки</label>
+      <div class="input" id="profModalStatusInfo" style="font-weight:700;">Про • Макс. ставка: $1,000</div>
+    </div>
+    <div class="mb-3">
+      <label class="field-label">Торговые сессии</label>
+      <div class="flex-row" id="profModalSessChips" style="gap:7px;flex-wrap:wrap;margin-top:4px;">
+        <button type="button" class="sess-chip" data-sess="Азия">Азия</button>
+        <button type="button" class="sess-chip" data-sess="Европа">Европа</button>
+        <button type="button" class="sess-chip" data-sess="США">США</button>
+        <button type="button" class="sess-chip" data-sess="Ночь">Ночь</button>
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="field-label">Главное правило</label>
+      <input type="text" class="input" id="profModalRule">
+    </div>
+    <div class="flex-between" style="border-top:1px solid var(--border-subtle);padding-top:12px;">
+      <button class="btn btn-sm" id="btnProfileOpenBackup"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> Бэкап и база</button>
+      <button class="btn btn-primary" id="btnSaveProfileModal">Сохранить профиль</button>
+    </div>
+  </div>
+</div>
+
+<!-- BALANCE & SUPPORT MODAL -->
+<div class="modal-backdrop" id="supportModal">
+  <div class="modal-box">
+    <div class="flex-between mb-3">
+      <h3 style="font-size:16px;font-weight:700;">Баланс и Поддержка</h3>
+      <button class="btn btn-xs" id="btnCloseSupportModal">Закрыть</button>
+    </div>
+    <div class="grid-2 mb-3">
+      <div><label class="field-label">Начальный баланс ($)</label><input type="number" step="0.01" min="0" id="supInitBal" class="input input-cyan" value="0"></div>
+      <div><label class="field-label">Всего средств с резервом ($)</label><input type="number" step="0.01" min="0" id="supTotalFunds" class="input input-cyan" placeholder="Пусто = без резерва"></div>
+    </div>
+    <div class="flex-between mb-3" style="padding:10px 12px;background:var(--surface-input);border-radius:12px;border:1px solid var(--border-subtle);">
+      <div>
+        <div style="font-size:13px;font-weight:700;">Статус поддержки (резерва)</div>
+        <div class="text-muted" id="supStatusText" style="font-size:11.5px;">Заморожено: $0.00 • Доступно: $0.00</div>
+      </div>
+      <label class="switch"><input type="checkbox" id="supActiveChk"><span class="slider"></span></label>
+    </div>
+    <div class="flex-between mb-4">
+      <button class="btn btn-xs btn-red" id="btnSupZeroBal">Обнулить баланс ($0)</button>
+      <button class="btn btn-sm btn-primary" id="btnSupSaveBal">Сохранить баланс</button>
+    </div>
+    <div style="border-top:1px solid var(--border-subtle);padding-top:12px;">
+      <div class="field-label mb-2">Операции в журнал (П / В / Ввод / Вывод)</div>
+      <div class="grid-2 mb-2">
+        <div><label class="field-label">Дата</label><input type="date" id="supOpDate" class="input"></div>
+        <div><label class="field-label">Сумма ($)</label><input type="number" step="0.01" min="0" id="supOpAmount" class="input input-cyan" value="10"></div>
+      </div>
+      <div class="grid-2">
+        <button class="btn btn-sm btn-green" id="btnSupOpP">П — Взять из поддержки</button>
+        <button class="btn btn-sm btn-amber" id="btnSupOpV">В — Вернуть в поддержку</button>
+        <button class="btn btn-sm" id="btnSupOpIn">+ Ввод средств</button>
+        <button class="btn btn-sm btn-red" id="btnSupOpOut">- Вывод средств</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<footer class="bottom-bar" id="bottomBar">
+  <div class="bottom-bar-left">
+    <span class="badge badge-green" id="netStatusBadge" style="font-size:11px;padding:3px 9px;"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg> Онлайн</span>
+    <button class="save-pill ok" id="saveStatusPill" title="База данных на компьютере"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg> База на ПК</button>
+    <button class="btn btn-xs" id="btnToggleThemeQuick" title="Сменить тему"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="8" r="1.2" fill="currentColor"/><circle cx="15.5" cy="11.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="11.5" r="1.2" fill="currentColor"/></svg> Тема</button>
+  </div>
+  <div class="bottom-bar-right">
+    <button class="win-ctrl-btn" id="btnWinMin" title="Свернуть"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    <button class="win-ctrl-btn" id="btnWinMax" title="На весь экран"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+    <button class="win-ctrl-btn win-ctrl-close" id="btnWinClose" title="Закрыть"><svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+  </div>
+</footer>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="monitor.js"></script>
+<script src="core.js"></script>
+<button type="button" hidden id="shellRescue" title="Вернуть панели (Alt + I)">⚙ Интерфейс</button>
+<script src="free.js"></script>
+<script src="floating.js"></script>
+<script src="feeds.js"></script>
+<script src="analytics.js"></script>
+<script src="streams.js"></script>
+<script src="archive.js"></script>
+<script src="lwc.js"></script>
+<script src="market-chart.js"></script>
+<script src="sites.js"></script>
+<script src="universe.js"></script>
+<script src="layouts.js"></script>
+<script src="market-ui.js"></script>
+<script src="terminal.js"></script>
+<script src="shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

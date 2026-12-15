@@ -45,4 +45,3 @@ jobs:
           path: |
             native-result.json
             native-artifacts/
-

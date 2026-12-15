@@ -1,0 +1,30 @@
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const root = path.join(__dirname, '..', 'launcher');
+const main = fs.readFileSync(path.join(root, 'main.js'), 'utf8');
+const ui = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+let checks = 0;
+function has(source, pattern, message) { assert(pattern.test(source), message); checks++; }
+function lacks(source, pattern, message) { assert(!pattern.test(source), message); checks++; }
+assert.strictEqual(pkg.version, '1.3.0'); checks++;
+has(main, /ALLOWED_DOWNLOAD_HOSTS/, 'GitHub download host allow-list is required');
+has(main, /parsed\.protocol !== 'https:'/g, 'Downloads must use HTTPS');
+has(main, /sha256:\[a-f0-9\]\{64\}/i, 'GitHub SHA-256 digest must be required');
+has(main, /crypto\.createHash\('sha256'\)/, 'Downloaded installer hash must be verified');
+has(main, /MAX_INSTALLER_BYTES/, 'Installer size must be bounded');
+has(main, /backupUserData\(/, 'User data backup must be implemented');
+has(main, /ensureAppClosed\(/, 'App must be closed before backup/update');
+has(main, /Documents|documents/, 'Backup destination must be available');
+has(main, /isNewerVersion\(/, 'Installed and release versions must be compared');
+has(main, /child\.once\('close'/, 'Installer completion must be monitored');
+has(main, /backupInstalledProgram\(/, 'Previous program version must be backed up before update');
+has(main, /restoreInstalledProgram\(/, 'Previous program version must be restorable after failed update');
+has(main, /filter\(a => \/\\.exe\$\/i\.test\(a\.name\) && !\/launcher\/i\.test\(a\.name\)\)/, 'Launcher installer must not be mistaken for the TRADIX app installer');
+has(main, /Запускаю TRADIX/, 'App should launch after successful update');
+has(ui, /checkUpdates\(true\)/, 'Launcher startup must auto-check updates');
+has(ui, /Запущена установленная версия TRADIX/, 'Installed app must still launch when update check fails offline');
+has(ui, /confirm\(/, 'Update installation requires explicit confirmation');
+lacks(main, /shell\.openExternal\(/, 'Launcher must not open arbitrary external URLs');
+console.log(`TRADIX Launcher 1.3.0 checks: ${checks} passed`);

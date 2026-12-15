@@ -1,0 +1,39 @@
+name: TRADIX Windows
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate version
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") { throw "Tag mismatch" }
+      - run: npm ci --no-audit
+      - run: npm test
+      - run: npm run build
+      - name: Test original profile and installed Windows app before publishing
+        shell: pwsh
+        run: |
+          node tests/legacy-generated.test.js
+          if ($LASTEXITCODE) { throw 'Migration failed' }
+          ./tests/windows-smoke.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TRADIX-Windows-x64
+          path: dist/TRADIX Setup.exe
+      - uses: softprops/action-gh-release@v2
+        if: github.ref_type == 'tag'
+        with:
+          body_path: CHANGELOG.md
+          fail_on_unmatched_files: true
+          files: dist/TRADIX Setup.exe

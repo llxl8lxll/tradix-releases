@@ -1,0 +1,83 @@
+{
+  "name": "tradix",
+  "version": "1.0.0-alpha.5.1",
+  "description": "TRADIX - Market Intelligence Terminal and Custom Workspace",
+  "author": "0nige",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win nsis --publish never",
+    "test": "node tests/regression.test.js && node tests/core.test.js && node tests/migration.test.js && node tests/legacy-generated.test.js && node tests/monitor.test.js && node tests/shell.test.js && node tests/analytics.test.js && node tests/streams.test.js && node tests/alpha5.test.js && node tests/chart.test.js && node tests/market-widgets.test.js && node tests/functional.test.js && node tests/orderbook.test.js",
+    "prebuild": "node tests/stamp.cjs"
+  },
+  "devDependencies": {
+    "chart.js": "4.4.1",
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3",
+    "fake-indexeddb": "6.2.9",
+    "jsdom": "26.1.0",
+    "lightweight-charts": "5.4.0",
+    "technicalindicators": "3.1.0"
+  },
+  "build": {
+    "appId": "com.trademodel.pro.v9",
+    "productName": "TRADIX",
+    "copyright": "Copyright © 2026 0nige",
+    "compression": "store",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "styles.css",
+      "app.js",
+      "package.json",
+      "assets/tradix.ico",
+      "assets/tradix-icon.png",
+      "assets/mode-1.webp",
+      "assets/mode-2.webp",
+      "assets/mode-3.webp",
+      "core.js",
+      "storage.js",
+      "monitor.js",
+      "chart.umd.js",
+      "Chart-LICENSE.md",
+      "shell.js",
+      "shell.css",
+      "free.js",
+      "floating.js",
+      "terminal.js",
+      "terminal.css",
+      "feeds.js",
+      "analytics.js",
+      "streams.js",
+      "archive.js",
+      "lwc.js",
+      "market-chart.js",
+      "sites.js",
+      "market-ui.js",
+      "LWC-LICENSE.txt",
+      "LWC-NOTICE.txt",
+      "universe.js",
+      "platform.js",
+      "layouts.js",
+      "build-info.js"
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false,
+      "icon": "assets/tradix.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "allowToChangeInstallationDirectory": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TRADIX",
+      "uninstallDisplayName": "TRADIX",
+      "perMachine": false,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "artifactName": "TRADIX Setup.exe"
+  }
+}
