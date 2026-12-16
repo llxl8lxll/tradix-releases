@@ -69,9 +69,9 @@ const Universe=(()=>{
  const streams=typeof module!=='undefined'?require('./streams'):window.Streams;
  const registry=Object.fromEntries(Object.entries(sources).map(([name,[lookup,parse]])=>{
   const provider=feeds?.catalog[name];
-  return [name,{name,lookup,market:provider?.market||({Frankfurter:'Справочные курсы',Deribit:'Фьючерсы и опционы',TwelveData:'Акции, индексы, Forex',Finnhub:'Акции',Alpaca:'Акции · IEX'})[name]||(/Options/.test(name)?'Опционы':/Futures|Linear|Inverse|Swap|dYdX/.test(name)?'Деривативы':/Phemex|CryptoCom|DeribitAll/.test(name)?'Смешанный':'Спот'),catalogOnly:!!listings[name],
+  return [name,{name,lookup,market:provider?.market||({Frankfurter:'Справочные курсы',Deribit:'Фьючерсы и опционы',TwelveData:'Акции, индексы, Forex',Finnhub:'Акции',Alpaca:'Акции · IEX'})[name]||(/Options/.test(name)?'Опционы':/Futures|Linear|Inverse|Swap|dYdX/.test(name)?'Деривативы':/Phemex|CryptoCom|DeribitAll/.test(name)?'Смешанный':'Спот'),catalogOnly:!provider&&!!listings[name],
    apiKeyRequired:!parse,rest:provider?.base||lookup,ws:streams?.channels[name]||null,adapter:provider,
-   candles:provider?(['Coinbase','Bitstamp'].includes(name)?'REST + сделки':'WS + REST'):null}]
+   candles:provider&&!streams?.channels[name]?'REST':provider?(['Coinbase','Bitstamp','Gate'].includes(name)?'REST + сделки':'WS + REST'):null}]
  }));
  const cache=new Map();
  async function load(name,request,query='',quote){

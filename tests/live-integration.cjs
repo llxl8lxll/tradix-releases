@@ -60,14 +60,14 @@ set('Мин','input','5');await until(()=>status().includes('WS ·')&&status().i
 console.log('SWITCH',status().slice(-180));
 q('#btnOpenWorkspace').click();q('#wsBlankLayout').click();
 for(const t of qa('[data-ws-add^=mx_value_]').map(b=>b.dataset.wsAdd))q('[data-ws-add='+t+']').click();
-await until(()=>qa('.mx pre').filter(n=>n.textContent.includes(' = ')).length===24,40000);
-console.log('24 VALUES',qa('.mx pre').map(n=>n.textContent).join(' '));
+await until(()=>qa('.mx pre').filter(n=>n.textContent.includes(' = ')).length===31,40000);
+console.log('31 VALUES',qa('.mx pre').map(n=>n.textContent).join(' '));
 for(const t of ['mx_flow','mx_depth'])q('[data-ws-add='+t+']').click();
 await until(()=>qa('.mx pre').some(n=>n.textContent.includes('Footprint'))&&qa('.mx pre').some(n=>n.textContent.includes('Спред')),30000);
 await until(()=>qa('.mx').at(-1).textContent.includes('WS ·'),20000);
 console.log('BOOK WS',qa('.mx').at(-1).textContent.slice(0,170));
 console.log('FLOW',qa('.mx pre').at(-2).textContent.slice(0,105),'DEPTH',qa('.mx pre').at(-1).textContent.slice(0,80));
-assert.ok(!qa('.mx pre').slice(0,24).some(n=>n.textContent.includes('—')));for(const [width,height] of [[500,96],[600,180]]){
+assert.ok(!qa('.mx pre').slice(0,31).some(n=>n.textContent.includes('—')));for(const [width,height] of [[500,96],[600,180]]){
  const cv=qa('.mx canvas').find(n=>n.width===width&&n.height===height);
  assert.ok(cv.getContext('2d').getImageData(0,0,width,height).data.some((v,i)=>i%4===3&&v>0))
 }

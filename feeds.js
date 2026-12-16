@@ -77,6 +77,32 @@ add('Bitstamp','https://www.bitstamp.net/api/v2/','USD',300,(a,q,m)=>{
  trades:['transactions/'+s+'?time=hour',d=>d.slice(0,300).map(t=>fill(t.tid,t.date*1000,t.price,t.amount,+t.type?'sell':'buy'))]
  }
 });
+add('Gate','https://api.gateio.ws/api/v4/spot/','USDT',500,(a,q,m)=>{
+ const pair='?currency_pair='+a+'_'+q;
+ return {
+ bars:['candlesticks'+pair+'&interval='+intervals[m]+'&limit=500',d=>series(d.map(([t,,c,h,l,o,v])=>[t,o,h,l,c,v]))],
+ book:['order_book'+pair+'&limit=50',d=>book(d,d.current||Date.now())],
+ trades:['trades'+pair+'&limit=200',d=>d.map(x=>fill(x.id,Number(x.create_time_ms),x.price,x.amount,x.side))]
+ }
+},[1,5,15,60,240,1440]);
+add('KuCoin','https://api.kucoin.com/api/v1/market/','USDT',1500,(a,q,m)=>{
+ const pair='?symbol='+a+'-'+q;
+ const frame=m<60?m+'min':m===1440?'1day':m/60+'hour';
+ return {
+ bars:['candles'+pair+'&type='+frame,d=>series(d.data.map(([t,o,c,h,l,v])=>[t,o,h,l,c,v]))],
+ book:['orderbook/level2_20'+pair,d=>book(d.data,d.data.time)],
+ trades:['histories'+pair,d=>d.data.map(x=>fill(x.sequence,Math.floor(+x.time/1e6),x.price,x.size,x.side))]
+ }
+});
+add('MEXC','https://api.mexc.com/api/v3/','USDT',500,(a,q,m)=>{
+ const pair='?symbol='+a+q;
+ return {
+ bars:['klines'+pair+'&interval='+(m===60?'60m':intervals[m])+'&limit=500',d=>series(d,1000)],
+ book:['depth'+pair+'&limit=50',d=>book(d)],
+ trades:['trades'+pair+'&limit=200',d=>d.map((x,i)=>fill('snapshot:'+i,x.time,x.price,x.qty,typeof x.isBuyerMaker==='boolean'?(x.isBuyerMaker?'sell':'buy'):'unknown'))]
+ }
+},[1,5,15,60,240,1440]);
+catalog.MEXC.snapshotTrades=true;
 function plan(c,kind){
  const feed=catalog[c.source];
  if(!Object.hasOwn(catalog,c.source)||!feed||!types.includes(kind)||!/^[A-Z0-9]{2,14}$/.test(c.asset)||!/^[A-Z0-9]{2,10}$/.test(c.quote||feed.quote))throw Error('Проверьте источник и инструмент');
@@ -140,6 +166,9 @@ async function earlier(c,before){
  const p=plan(c,'bars'),url=new URL(p.url),end=before*1000-1;
  if(!Number.isFinite(end)||end<=0)throw Error('Нет начальной даты');
  switch(c.source){
+ case 'Gate':url.searchParams.delete('limit');url.searchParams.set('from',before-500*p.m*60);url.searchParams.set('to',before-1);break;
+ case 'KuCoin':url.searchParams.set('startAt',before-1000*p.m*60);url.searchParams.set('endAt',before-1);break;
+ case 'MEXC':url.searchParams.set('startTime',before*1000-500*p.m*60000);url.searchParams.set('endTime',end);break;
  case 'Binance':case 'BinanceF':case 'Bitget':url.searchParams.set('endTime',end);break;
  case 'Bybit':url.searchParams.set('end',end);break;
  case 'OKX':url.pathname=url.pathname.replace('/candles','/history-candles');url.searchParams.set('after',before*1000);url.searchParams.set('limit',100);break;
@@ -168,7 +197,7 @@ function subscribe(config,kind,listener){
   const buffered=new Map();
   const options={...c,quote:c.quote||catalog[c.source]?.quote};
   let lastTick=0,tickTimer;
-  const ticks=kind==='bars'&&['Bitstamp','Coinbase'].includes(c.source)?globalThis.Streams?.trades?.(options,tick=>{
+  const ticks=kind==='bars'&&['Bitstamp','Coinbase','Gate'].includes(c.source)?globalThis.Streams?.trades?.(options,tick=>{
    if(!alive||!last||tick.time<lastTick||!Number.isFinite(tick.price))return;
    const bar=last.rows.at(-1),start=bar.time*1000;
    if(tick.time<start||tick.time>=start+c.minutes*60000)return;

@@ -1,6 +1,7 @@
 'use strict';
 const Streams=(()=>{
  const channels={
+  Gate:'wss://api.gateio.ws/ws/v4/',
   "Binance": "wss://stream.binance.com:443/ws/",
   "BinanceF": "wss://fstream.binance.com/market/ws/",
   "Bybit": "wss://stream.bybit.com/v5/public/spot",
@@ -30,7 +31,7 @@ const Streams=(()=>{
     const reset=()=>{clearTimeout(timer);timer=setTimeout(()=>socket.close(),65000)};
     reset();
     socket.onopen=()=>{
-     state('открыто');resetState?.();if(sub)socket.send(JSON.stringify(sub));
+     state('открыто');resetState?.();if(sub)socket.send(JSON.stringify(url===channels.Gate?{...sub,time:Math.floor(Date.now()/1000)}:sub));
      if(/okx|bitget/.test(url))beat=setInterval(()=>{if(socket.readyState===1)socket.send('ping')},20000);
      if(url.includes('bybit'))beat=setInterval(()=>{if(socket.readyState===1)socket.send('{"op":"ping"}')},18000);
     };
@@ -59,6 +60,14 @@ const Streams=(()=>{
  function trades(c,fn){
   const pair=c.asset+c.quote,dash=c.asset+'-'+c.quote;
   const emit=(id,time,p,q,side)=>{if(id!=null&&Number.isFinite(+time)&&+p>0&&+q>0&&/^(buy|sell)$/i.test(side))fn({id:String(id),time:+time,price:+p,size:+q,side:side.toLowerCase()})};
+  if(c.source==='Gate'){
+   const symbol=c.asset+'_'+c.quote;
+   return subscribe(channels.Gate,{channel:'spot.trades',event:'subscribe',payload:[symbol]},d=>{
+    if(d.error)globalThis.TDLog?.error('Gate',d.error.message);
+    const r=d.result;
+    if(d.event==='update'&&r?.currency_pair===symbol)emit(r.id,r.create_time_ms,r.price,r.amount,r.side)
+   })
+  }
   if(c.source==='BinanceF')return subscribe(channels.BinanceF+pair.toLowerCase()+'@aggTrade',null,d=>{
    if(d.e==='aggTrade'&&d.s===pair)emit(d.a,d.T,d.p,d.q,d.m?'sell':'buy')
   });

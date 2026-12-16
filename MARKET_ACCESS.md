@@ -17,9 +17,9 @@
 |[TwelveData](https://api.twelvedata.com/quote)|Акции, индексы, Forex|||Запрос по символу|Серверный|
 |[Finnhub](https://finnhub.io/api/v1/quote)|Акции|||Запрос по символу|Серверный|
 |[Alpaca](https://data.alpaca.markets/v2/stocks/)|Акции · IEX|||Запрос по символу|Серверный|
-|[Gate](https://api.gateio.ws/api/v4/spot/currency_pairs)|Спот|||Каталог · 2121|Нет|
-|[KuCoin](https://api.kucoin.com/api/v2/symbols)|Спот|||Каталог · 967|Нет|
-|[MEXC](https://api.mexc.com/api/v3/exchangeInfo)|Спот|||Каталог · 1575|Нет|
+|[Gate](https://api.gateio.ws/api/v4/spot/currency_pairs)|Спот|REST · 500 свечей|Да · REST|WS сделки, стакан 50|Нет|
+|[KuCoin](https://api.kucoin.com/api/v2/symbols)|Спот|REST · до 1500 свечей|Да · REST|Стакан 20|Нет|
+|[MEXC](https://api.mexc.com/api/v3/exchangeInfo)|Спот|REST · 500 свечей|Да · REST|Снимок сделок без ID, стакан 50|Нет|
 |[HTX](https://api.huobi.pro/v1/common/symbols)|Спот|||Каталог · 2215|Нет|
 |[BingX](https://open-api.bingx.com/openApi/spot/v1/common/symbols)|Спот|||Каталог · 2308|Нет|
 |[Phemex](https://api.phemex.com/public/products)|Смешанный|||Каталог · 2070|Нет|

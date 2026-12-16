@@ -21,20 +21,24 @@ window.TradixSites=function(el,c,save){
  }
  directory.onchange=()=>{if(directory.value){address.value=directory.value;navigate(true);directory.value=''}};
  menu();controls.append(directory);el.append(bar,controls,note);
+ if(!Number.isInteger(c.index)||c.index<0||c.index>=tabs.length)c.index=0;
  const active=()=>views.get(tabs[c.index]);
  function button(parent,title,action){
   const b=document.createElement('button');b.className='btn btn-sm';b.textContent=title;
   b.onclick=()=>{try{note.textContent='';action()}catch(e){note.textContent=e.message;window.TDLog?.error('browser',e)}};parent.append(b)
  }
  function url(text){
-  const u=new URL(text.trim());
+  let value=text.trim();
+  if(!value)throw Error('Укажите адрес');
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(value))value='https://'+value;
+  const u=new URL(value);
   if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error('Введите HTTP(S) без логина и пароля');
   return u
  }
  function display(){
   bar.replaceChildren();
   for(const [i,t] of tabs.entries()){
-   button(bar,(i===c.index?'● ':'')+t.title,()=>{c.index=i;display();save()});
+   button(bar,(i===c.index?'● ':'')+t.title,()=>{c.index=i;c.fold=false;display();save()});
    const v=views.get(t);if(v)v.style.display=!c.fold&&c.index===i?'flex':'none'
   }
   address.value=active()?.dataset.address||tabs[c.index]?.url||'';
@@ -58,6 +62,7 @@ window.TradixSites=function(el,c,save){
  }
  function navigate(fresh){
   const u=url(address.value);
+  c.fold=false;
   if(fresh||!active()){
    const t={url:u.href,title:u.hostname};tabs.push(t);c.index=tabs.length-1;attach(t)
   }else{tabs[c.index].url=u.href;active().dataset.address=u.href;active().src=u.href}

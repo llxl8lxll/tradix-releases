@@ -79,6 +79,19 @@ function liquidity(book){
  const all=[...book.bids,...book.asks],peak=Math.max(...all.map(v=>v[1]));
  return {bid:top,ask,spread:ask-top,imbalance:(buy-sell)/(buy+sell),buy,sell,peak,concentration:peak/(buy+sell),threshold:3*(buy+sell)/all.length}
 }
+function clusters(rows,seconds,step){
+ if(!Number.isInteger(seconds)||seconds<1||!(step>0)||!Number.isFinite(step))throw Error('Интервал и шаг цены должны быть положительными');
+ const buckets=new Map();
+ for(const t of rows){
+  const time=Math.floor(t.time/(seconds*1000))*seconds*1000;
+  const price=Math.floor(t.price/step+1e-9)*step;
+  if(!buckets.has(time))buckets.set(time,new Map());
+  const levels=buckets.get(time);
+  if(!levels.has(price))levels.set(price,{price,buy:0,sell:0});
+  levels.get(price)[t.side]+=t.size
+ }
+ return [...buckets].sort(([a],[b])=>a-b).map(([time,levels])=>({time,levels}))
+}
 function profile(rows){
  const levels=new Map(),cvd=[];let delta=0;
  for(const r of rows){
@@ -184,7 +197,7 @@ function test(a,b,c,now){
  return {...stats(history),signals,latest,count:outcomes.length,wins:outcomes.filter(x=>x>0).length,mean:outcomes.length?avg(outcomes):null}
 }
 function evaluate(a,b,c,end,strategy){return [contiguous(a,c.minutes*60,c.period),strategy?test(a,b,c,end):null]}
-return {evaluate,technical,profile,liquidity,compare,compile,test};
+return {clusters,evaluate,technical,profile,liquidity,compare,compile,test};
 })();
 if(typeof module!=='undefined')module.exports=Analytics;else if(typeof window!=='undefined')window.Analytics=Analytics;
 else self.onmessage=({data:d})=>{

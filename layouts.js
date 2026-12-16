@@ -23,6 +23,8 @@ const Layouts=(()=>{
     for(const k of ['fee','slip'])if(Number.isFinite(m[k])&&m[k]>=0&&m[k]<10000)data[k]=m[k];
     if(!data.asset||!data.source||typeof data.indicators!=='string'||typeof data.expression!=='string')throw Error('Неполные настройки');
     data.period=m.period;
+    if([1,5,15,30,60,300].includes(m.clusterSeconds))data.clusterSeconds=m.clusterSeconds;
+    if(Number.isFinite(m.priceStep)&&m.priceStep>0)data.priceStep=m.priceStep;
     if(Array.isArray(m.verticals))data.verticals=m.verticals.filter(Number.isSafeInteger);
     if(Array.isArray(m.lines))data.lines=m.lines.filter(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isSafeInteger(v.time)&&Number.isFinite(v.value))&&p[0].time<p[1].time).map(p=>p.map(({time,value})=>({time,value})));
     card.market=data

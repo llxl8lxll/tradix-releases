@@ -64,14 +64,45 @@ module.exports=async function exercise(page,dest){
  await page.mouse.move(grip.x+2,grip.y+20);await page.mouse.down();await page.mouse.move(grip.x+55,grip.y+20,{steps:5});await page.mouse.up();
  assert.ok((await rail.boundingBox()).width>240);
  await rail.locator('[data-desk=mx_site]').click();
- await page.locator('.siteTools input').first().fill('https://example.com/');
+ await click('− / □');
+ await page.locator('.siteTools input').first().fill('example.com');
  await click('Добавить сайт');assert.equal(await page.locator('.deskViews webview').count(),2);
+ await page.locator('.deskViews webview:visible').first().waitFor();
  await click('example.org');assert.equal(await page.locator('.siteTools input').first().inputValue(),'https://example.org/');
  await click('×');assert.equal(await page.locator('.deskViews webview').count(),1);
  console.log('TABS DOM');
+ if(process.env.TRADIX_EXTENDED==='1'){
+  for(const source of ['Gate','KuCoin','MEXC']){
+   for(const id of ['mx_chart','mx_depth','mx_flow']){
+    await rail.locator('[data-desk='+id+']').click();
+    const input=page.locator('.deskViews [data-field=source]');
+    await input.selectOption(source);
+    if(id==='mx_chart'){
+     await page.locator('.deskViews .plot[data-range]').waitFor();
+     const indicators=page.locator('.deskViews [data-field=indicators]');
+     if(!(await indicators.inputValue()).includes('SUPERTREND'))await page.locator('.deskViews [data-field=toggle-indicator]').selectOption('SUPERTREND');
+     await page.waitForFunction(()=>/SUPERTREND [0-9]/.test(document.querySelector('.deskViews pre').innerText));
+    }else if(id==='mx_depth'){
+     await page.waitForFunction(()=>document.querySelector('.deskViews pre').innerText.includes('Bid/Ask'))
+    }else{
+     await page.locator('.deskViews details summary').first().click();
+     await page.locator('.deskViews table td').first().waitFor();
+     await page.waitForFunction(()=>document.querySelector('.deskViews pre').innerText.includes('Footprint'));
+     if(dest)await page.screenshot({path:require('path').join(dest,source+'-clusters.png')})
+    }
+    console.log('Confirmed',source,id,(await page.locator('.deskViews pre').first().innerText()).slice(0,95))
+   }
+  }
+  await rail.locator('[data-desk=mx_strategy]').click();
+  await page.getByText('Собрать условие',{exact:true}).click();
+  await click('Применить условие');
+  assert.ok((await page.locator('.deskViews [data-field=expression]').inputValue()).includes('AND (RSI > 50)'));
+  await page.waitForFunction(()=>document.querySelector('.deskViews pre').innerText.includes('просадка'));
+  console.log('Strategy builder passed');
+  await rail.locator('[data-desk=mx_chart]').click()
+ }
  await rail.locator('button').last().click();
  await page.locator('[data-ws-add=mx_chart]').first().click();
  await page.locator('.mx .plot:visible').first().waitFor();
  await page.locator('.mx .plot:visible').first().scrollIntoViewIfNeeded();console.log('WORKSPACE',await page.locator('.mx .plot:visible').first().boundingBox());
 }
-

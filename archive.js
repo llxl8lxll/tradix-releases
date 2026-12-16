@@ -5,8 +5,8 @@ const Archive=(()=>{
   if(!connection)connection=new Promise((resolve,reject)=>{
    const r=indexedDB.open('tradix-market-v1',1);
    r.onupgradeneeded=()=>r.result.createObjectStore('market',{keyPath:'key'}).createIndex('at','at');
-   r.onsuccess=()=>resolve(r.result);
-   r.onerror=()=>reject(r.error);
+   r.onsuccess=()=>{r.result.onversionchange=()=>{r.result.close();connection=null};resolve(r.result)};
+   r.onerror=()=>{connection=null;reject(r.error)};
   });
   return connection;
  }

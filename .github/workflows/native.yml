@@ -2,7 +2,7 @@ name: TRADIX native Windows checks
 on:
   workflow_dispatch:
   push:
-    branches: [fix/native-window]
+    branches: [fix/native-window, feature/market-integration]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
           $format = if ($env:GITHUB_SHA.Length -eq 64) { "sha256" } else { "sha1" }
           git init "--object-format=$format" .
           git remote add origin "https://github.com/$env:GITHUB_REPOSITORY.git"
-          git fetch --no-tags origin refs/heads/fix/native-window
+          git fetch --no-tags origin $env:GITHUB_REF
           if ($LASTEXITCODE) { exit 1 }
           git checkout --detach $env:GITHUB_SHA
           if ($LASTEXITCODE -or (git rev-parse HEAD) -ne $env:GITHUB_SHA) { exit 1 }

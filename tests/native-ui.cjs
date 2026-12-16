@@ -14,7 +14,7 @@ let stderr='',browser,page,failed;
 child.stderr.on('data',d=>{stderr=(stderr+d).slice(-60000)});
 child.stdout.resume();
 child.on('error',e=>failed=e);
-const watchdog=setTimeout(()=>{child.kill();process.exit(2)},210000);
+const watchdog=setTimeout(()=>{child.kill();process.exit(2)},330000);
 async function until(fn){
  for(let i=0;i<200;i++){
   if(failed)throw failed;

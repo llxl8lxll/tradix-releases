@@ -7,7 +7,7 @@ document.addEventListener('keydown',event=>{
 },true);
 window.TradixMarkets=(()=>{
  const F=window.Feeds,A=window.Analytics,S=window.Streams,db=window.MarketArchive;
- const singles=['SMA','EMA','WMA','MACD','SIGNAL','ATR','ADX','RSI','OBV','VWAP','BB_UP','BB_LOW','STOCH','MOMENTUM','SUPPORT','RESISTANCE','VOL_Z','VOLATILITY','CCI','ROC','WILLIAMS','DELTA','CVD','VOLUME'];
+ const singles=['SMA','EMA','WMA','MACD','SIGNAL','ATR','ADX','RSI','OBV','VWAP','BB_UP','BB_LOW','STOCH','MOMENTUM','SUPPORT','RESISTANCE','VOL_Z','VOLATILITY','CCI','ROC','WILLIAMS','DELTA','CVD','VOLUME','TENKAN','KIJUN','SPAN_A','SPAN_B','SUPERTREND','STOCH_D','CHANGE'];
  const names={...Object.fromEntries(singles.map(k=>['mx_value_'+k,k])),mx_search:'Поиск по рынкам',mx_spread:'Сравнение бирж',mx_sessions:'Рыночные сессии',mx_metric:'Формула',mx_site:'Браузер · вкладки',mx_chart:'График и индикаторы',mx_strategy:'Стратегия и повтор',mx_depth:'Стакан и ликвидность',mx_flow:'Лента и профиль',mx_futures:'Binance · фьючерсы',mx_liq:'Bybit · ликвидации',mx_catalog:'Источники и кеш'};
  const widgets=Object.entries(names).map(([type,title])=>({type,title,category:type.startsWith('mx_value_')?'Показатели':'Рынки',size:'large'}));
  const cleanups=[],computed=new WeakMap();
@@ -147,6 +147,9 @@ window.TradixMarkets=(()=>{
    }
    add('p','Новые виджеты · публичный REST от 2 с без ключа. WS при наличии канала, иначе REST. Глубина указывается в стакане. Для распространения проверьте лицензию поставщика.');
    button(ws.cacheMarkets?'Выключить кеш':'Кешировать свечи и стакан · 7 дней / 32 МБ',()=>{ws.cacheMarkets=!ws.cacheMarkets;repaint()});
+   const usage=add('div','');
+   if(db?.all)db.all().then(rows=>{if(live)usage.textContent='Архив · '+rows.length+' наборов · '+(rows.reduce((sum,r)=>sum+r.bytes,0)/1048576).toFixed(2)+' МБ'}).catch(e=>usage.textContent=e.message);
+   button('Удалить старше суток',async()=>{try{await db.trim(1,32);repaint()}catch(e){usage.textContent=e.message}});
    button('Очистить кеш рынка',async()=>{await db.clear();repaint()});
    return
   }
@@ -256,6 +259,33 @@ const timer=setInterval(refresh,600000);cleanups.push(()=>clearInterval(timer))
    button('⛶',()=>document.fullscreenElement?document.exitFullscreen():el.requestFullscreen());
    if(type==='mx_strategy'){
     field('expression','Условие');field('fee','Комиссия, б.п./сторона');field('slip','Проскальзывание, б.п./сторона');
+    const builder=add('details',null,controls);
+    add('summary','Собрать условие',builder);
+    const options=Object.keys(A.technical([],c.period));
+    const fields=c.other?options.concat(options.map(k=>'B_'+k)):options;
+    const select=(label,list)=>{
+     const input=add('select',null,builder);input.title=label;input.className='input';input.style.width='auto';
+     for(const v of list)input.add(new Option(v,v));
+     return input
+    };
+    const join=select('Действие',['AND','OR','Заменить']);
+    const invert=select('Отрицание',['Прямое','NOT']);
+    const left=select('Показатель',fields);left.value='RSI';
+    const op=select('Сравнение',['>','<','>=','<=','==','!=']);
+    const right=select('Второй показатель',['Число',...fields]);
+    const number=add('input',null,builder);number.type='number';number.step='any';number.value='50';number.className='input';number.style.width='90px';
+    right.onchange=()=>number.hidden=right.value!=='Число';
+    const warning=add('span','',builder);
+    button('Применить условие',()=>{
+     const value=right.value==='Число'?number.value:right.value;
+     if(!value){warning.textContent='Укажите число';return}
+     const term=(invert.value==='NOT'?'NOT ':'')+'('+left.value+' '+op.value+' '+value+')';
+     const next=join.value==='Заменить'||!c.expression?term:'('+c.expression+') '+join.value+' '+term;
+     try{
+      A.compile(next,Object.fromEntries(fields.map(k=>[k,[]])));
+      c.expression=next;delete c.alertAt;repaint()
+     }catch(e){warning.textContent=e.message}
+    },builder);
     const keys=['source','asset','quote','minutes','other','otherAsset','otherMinutes','expression','indicators','period','fee','slip'];
     button('Экспорт',()=>{
      const a=document.createElement('a');
@@ -305,7 +335,7 @@ const timer=setInterval(refresh,600000);cleanups.push(()=>clearInterval(timer))
      secondary.textContent='История с '+new Date(rows[0].time*1000).toLocaleString();paint()
     }catch(e){error(e)}finally{prev.disabled=false}
    });
-   const choices=add('select',null,controls);choices.title='Добавить или убрать индикатор';
+   const choices=add('select',null,controls);choices.dataset.field='toggle-indicator';choices.title='Добавить или убрать индикатор';
    choices.add(new Option('± Индикатор',''));
    for(const k of singles)choices.add(new Option(k,k));
    choices.onchange=()=>{const set=new Set(c.indicators.split(/[, ]+/).filter(Boolean)),k=choices.value;if(!k)return;if(set.has(k))set.delete(k);else set.add(k);c.indicators=[...set].join(' ');repaint()};
@@ -323,6 +353,39 @@ const timer=setInterval(refresh,600000);cleanups.push(()=>clearInterval(timer))
   if(cvd){cvd.width=500;cvd.height=96;cvd.style.width='100%';cvd.title='CVD · накопленная дельта по порядку сделок выборки';el.insertBefore(cvd,out)}
   const heat=depth?add('canvas'):null;
   if(heat){heat.width=600;heat.height=180;heat.style.width='100%';heat.title='До 60 снимков слева направо · цена растёт вверх · яркость пропорциональна размеру заявки';el.insertBefore(heat,out)}
+  const cluster=flow?add('details'):null;
+  let grid,clusterSeconds,priceStep;
+  if(cluster){
+   el.insertBefore(cluster,out);add('summary','Кластеры · продажи × покупки',cluster);
+   clusterSeconds=add('select',null,cluster);
+   for(const seconds of [1,5,15,30,60,300])clusterSeconds.add(new Option(seconds+' с',seconds));
+   clusterSeconds.value=c.clusterSeconds||15;
+   priceStep=add('input',null,cluster);priceStep.type='number';priceStep.step='any';priceStep.min='0';priceStep.placeholder='Шаг цены';priceStep.value=c.priceStep||'';
+   priceStep.title='Ширина ценового диапазона. Пусто — автоматический выбор';
+   grid=add('div',null,cluster);grid.style='overflow:auto;max-height:320px';
+   cluster.ontoggle=()=>{if(cluster.open&&live)tape()};
+   priceStep.onchange=clusterSeconds.onchange=()=>{c.clusterSeconds=+clusterSeconds.value;c.priceStep=+priceStep.value>0?+priceStep.value:0;save();tape()}
+  }
+  function renderGrid(p){
+   const step=c.priceStep||10**(Math.floor(Math.log10(p.poc))-3);
+   const buckets=A.clusters(rows,+clusterSeconds.value,step).slice(-12);
+   const prices=[...new Set(buckets.flatMap(b=>[...b.levels.keys()]))].sort((a,b)=>b-a);
+   const wrap=document.createElement('div');
+   add('small','Шаг '+step+' · нижняя граница цены · до 12 интервалов со сделками · пропуск = нет наблюдений',wrap);
+   const table=add('table',null,wrap),head=add('tr',null,table);table.style.whiteSpace='nowrap';
+   add('th','Цена',head);for(const b of buckets)add('th',clock(b.time),head);
+   for(const price of prices){
+    const tr=add('tr',null,table);add('th',fmt(price),tr);
+    for(const b of buckets){
+     const x=b.levels.get(price),td=add('td',x?fmt(x.sell)+' × '+fmt(x.buy):'—',tr);
+     if(!x)continue;
+     td.title='Δ '+fmt(x.buy-x.sell);
+     const ratio=(x.buy-x.sell)/(x.buy+x.sell);
+     td.style.background='rgba('+(ratio>0?'24,223,153':'255,82,101')+','+Math.abs(ratio)*.45+')'
+    }
+   }
+   grid.replaceChildren(wrap)
+  }
   let pending=false;
   function tape(){
    if(pending)return;
@@ -333,14 +396,14 @@ const timer=setInterval(refresh,600000);cleanups.push(()=>clearInterval(timer))
      rows=Amerge(rows,queue.splice(0))
     }
     if(!rows.length)return;
-    const p=A.profile(rows);
+    const p=A.profile(rows);if(cluster.open)renderGrid(p);
     const g=cvd.getContext('2d');
     if(g&&p.cvd.length>1){
      const y=p.cvd.map(r=>r.value),lo=Math.min(...y),hi=Math.max(...y);
      g.clearRect(0,0,500,96);g.beginPath();g.strokeStyle='#18df99';
      y.forEach((v,i)=>g.lineTo(i*499/(y.length-1),94-92*(v-lo)/(hi-lo||1)));g.stroke()
     }
-    out.textContent='Выборка '+rows.length+' · объём '+fmt(p.volume)+' · Δ / итог CVD '+fmt(p.delta)+'\nPOC '+p.poc+' · VA70 '+p.val+' — '+p.vah+'\nВремя / сторона / цена / объём\n'+rows.slice(-15).reverse().map(r=>[clock(r.time),r.side,r.price,r.size].join(' ')).join('\n')+'\nFootprint · цена / покупки / продажи / Δ / дисбаланс %\n'+p.list.map(r=>[r.price,fmt(r.buy),fmt(r.sell),fmt(r.buy-r.sell),fmt(100*(r.buy-r.sell)/r.volume)].join(' ')).join('\n')
+    out.textContent=(F.catalog[c.source].snapshotTrades?'Снимок без ID · обновляется целиком · ':'')+'Выборка '+rows.length+' · объём '+fmt(p.volume)+' · Δ / итог CVD '+fmt(p.delta)+'\nPOC '+p.poc+' · VA70 '+p.val+' — '+p.vah+'\nВремя / сторона / цена / объём\n'+rows.slice(-15).reverse().map(r=>[clock(r.time),r.side,r.price,r.size].join(' ')).join('\n')+'\nFootprint · цена / покупки / продажи / Δ / дисбаланс %\n'+p.list.map(r=>[r.price,fmt(r.buy),fmt(r.sell),fmt(r.buy-r.sell),fmt(100*(r.buy-r.sell)/r.volume)].join(' ')).join('\n')
    },250)
   }
   const queue=[];
@@ -374,7 +437,7 @@ const timer=setInterval(refresh,600000);cleanups.push(()=>clearInterval(timer))
      heat.title='Цена '+lo+' — '+hi+' · '+clock(snapshots[0].at)+' — '+clock(p.at)+' · максимум '+max
     }
     out.textContent='Bid/Ask '+book.bids.length+'/'+book.asks.length+' · Спред '+fmt(m.spread)+' · дисбаланс '+fmt(m.imbalance*100)+'% · концентрация '+fmt(m.concentration*100)+'%\n'+['asks','bids'].map(k=>k+'\n'+book[k].slice(0,20).map(([price,v])=>price+'  '+fmt(v)+(v>=m.threshold?' ◀ ≥3×':'')).join('\n')).join('\n')
-   }else{rows=Amerge(rows,p.rows);tape()}
+   }else{rows=F.catalog[c.source].snapshotTrades?p.rows:Amerge(rows,p.rows);tape()}
    if(ws.cacheMarkets&&(chart||depth)&&Date.now()-lastArchive>3000){lastArchive=Date.now();db.save(key,depth?snapshots:rows).catch(error)}
   }))
  }
